@@ -46,10 +46,17 @@ def create_plan(
     }
 )
 
-    save_plan(
+    saved_plan = save_plan(
        db=db,
     goal=request.goal,
     plan=result["plan"]
+    )
+
+    save_tasks(
+        db=db,
+        plan_id=saved_plan.id,
+        projects=plan["plan"]["projects"],
+        assignments=plan["assignments"]
     )
 
     return PlanResponse(**result["plan"])

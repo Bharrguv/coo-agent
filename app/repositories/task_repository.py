@@ -1,57 +1,103 @@
+from sqlalchemy.orm import Session
 from app.models.task import Task
 
+
 def save_task(
-    db,
-    plan_id,
-    title,
-    description,
-    priority,
-    owner
+    db: Session,
+    plan_id: int,
+    title: str,
+    description: str,
+    priority: str,
+    owner: str,
 ):
     task = Task(
-        plan=plan_id,
+        plan_id=plan_id,
         title=title,
         description=description,
         priority=priority,
         owner=owner,
     )
 
-    db.add(task),
+    db.add(task)
     db.commit()
     db.refresh(task)
 
     return task
 
-def get_all_task(db):
+
+def save_tasks(
+    db: Session,
+    plan_id: int,
+    projects: list,
+    assignments: list,
+):
+    owner_lookup = {
+        item["task"]: item["owner"]
+        for item in assignments
+    }
+
+    created_tasks = []
+
+    for project in projects:
+        for task in project["tasks"]:
+            created_task = save_task(
+                db=db,
+                plan_id=plan_id,
+                title=task["title"],
+                description=task["description"],
+                priority=task["priority"],
+                owner=owner_lookup.get(
+                    task["title"],
+                    "Founder"
+                ),
+            )
+
+            created_tasks.append(created_task)
+
+    return created_tasks
+
+
+def get_all_tasks(db: Session):
     return db.query(Task).all()
 
 
-
-def get_task_by_id(db,task_id):
-    return(
+def get_task_by_id(
+    db: Session,
+    task_id: int,
+):
+    return (
         db.query(Task)
-        .filter(Task.id==task_id)
+        .filter(Task.id == task_id)
         .first()
     )
 
 
-def complete_task(db,task_id):
-    task = get_task_by_id(db,task_id)
+def update_task_status(
+    db: Session,
+    task_id: int,
+    completed: bool,
+):
+    task = get_task_by_id(db, task_id)
 
-    if not task:
+    if task is None:
         return None
 
-    task.completed = True
+    task.completed = completed
 
     db.commit()
     db.refresh(task)
 
     return task
 
-def assign_owner(db,task_id,owner):
-    task = get_task_by_id(db,task_id)
 
-    if not task:
+def update_task_owner(
+    db: Session,
+    task_id: int,
+    owner: str,
+):
+    task = get_task_by_id(db, task_id)
+
+    if task is None:
         return None
 
     task.owner = owner
@@ -60,3 +106,18 @@ def assign_owner(db,task_id,owner):
     db.refresh(task)
 
     return task
+
+
+def delete_task(
+    db: Session,
+    task_id: int,
+):
+    task = get_task_by_id(db, task_id)
+
+    if task is None:
+        return False
+
+    db.delete(task)
+    db.commit()
+
+    return True

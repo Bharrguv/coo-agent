@@ -1,7 +1,4 @@
-from sqlalchemy import Column
-from sqlalchemy import Integer
-from sqlalchemy import Text
-from sqlalchemy import relationship
+from sqlalchemy import Column, Integer, Text
 from app.db.database import Base
 from sqlalchemy.orm import relationship
 
